@@ -1,0 +1,42 @@
+            // Sidebar toggle functionality
+            let isSidebarOpen = true;
+            
+            function toggleSidebar() {
+                isSidebarOpen = !isSidebarOpen;
+                
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.toggle('show');
+                } else {
+                    sidebar.classList.toggle('collapsed');
+                    mainContent.classList.toggle('expanded');
+                }
+                
+                const icon = sidebarToggle.querySelector('i');
+                icon.className = isSidebarOpen ? 'fas fa-times' : 'fas fa-bars';
+                
+                localStorage.setItem('sidebarState', isSidebarOpen ? 'open' : 'closed');
+            }
+
+            // Initialize sidebar state
+            const savedState = localStorage.getItem('sidebarState');
+            if (savedState === 'closed' && window.innerWidth > 768) {
+                toggleSidebar();
+            }
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.remove('collapsed');
+                    mainContent.classList.remove('expanded');
+                } else {
+                    sidebar.classList.remove('show');
+                }
+                
+                // Update icon based on sidebar state
+                const icon = sidebarToggle.querySelector('i');
+                if (window.innerWidth <= 768) {
+                    icon.className = sidebar.classList.contains('show') ? 'fas fa-times' : 'fas fa-bars';
+                } else {
+                    icon.className = isSidebarOpen ? 'fas fa-times' : 'fas fa-bars';
+                }
+            }); 

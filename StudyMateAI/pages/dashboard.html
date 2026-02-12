@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>StudyMate AI - Dashboard</title>
+    <link rel="stylesheet" href="../styles/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>
+    <script type="module" src="../scripts/auth.js"></script>
+    <script type="module" src="../scripts/saveNote.js"></script>
+    <script type="module" src="../scripts/pdfHandler.js"></script>
+    <script>
+        // Prevent flash of unstyled content
+        document.documentElement.style.visibility = 'hidden';
+        window.addEventListener('load', function() {
+            document.documentElement.style.visibility = 'visible';
+        });
+    </script>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p>Loading StudyMate AI...</p>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>StudyMate AI</h1>
+        </div>
+        <ul class="sidebar-menu">
+            <li class="active">
+                <a href="dashboard.html">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="pdfs.html">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>My PDFs</span>
+                </a>
+            </li>
+            <li>
+                <a href="summaries.html">
+                    <i class="fas fa-brain"></i>
+                    <span>Summarized Content</span>
+                </a>
+            </li>
+            <li>
+                <a href="quizzes.html">
+                    <i class="fas fa-tasks"></i>
+                    <span>Generated Quizzes</span>
+                </a>
+            </li>
+            <li>
+                <a href="chat.html">
+                    <i class="fas fa-robot"></i>
+                    <span>Ask AI Assistant</span>
+                </a>
+            </li>
+            <li>
+                <a href="progress.html">
+                    <i class="fas fa-chart-line"></i>
+                    <span>My Progress</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <button id="logout-button" class="btn btn-logout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span class="logout-text">Logout</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <button id="sidebar-toggle" class="sidebar-toggle-btn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="welcome-section">
+                    <h2 id="welcome-message">Welcome, <span id="user-name">User</span>!</h2>
+                    <p id="date-time" class="date-time"></p>
+                </div>
+            </div>
+            <div class="user-profile">
+                <div class="profile-dropdown">
+                    <button class="profile-button" id="profile-button">
+                        <img src="../assets/default-avatar.png" alt="Profile" class="avatar" id="user-avatar">
+                        <span class="profile-name" id="profile-name">User</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="dropdown-menu" id="profile-dropdown">
+                        <a href="profile.html">
+                            <i class="fas fa-user"></i>
+                            Profile
+                        </a>
+                        <button id="logout-dropdown">
+                            <i class="fas fa-sign-out-alt"></i>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Study Statistics -->
+        <section class="study-stats">
+            <div class="stat-card">
+                <i class="fas fa-file-pdf"></i>
+                <h4>Total PDFs</h4>
+                <p id="total-pdfs">0 uploaded</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-tasks"></i>
+                <h4>Quizzes Attempted</h4>
+                <p id="quizzes-attempted">0 quizzes</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-chart-bar"></i>
+                <h4>Average Score</h4>
+                <p id="average-score">0%</p>
+            </div>
+            <div class="stat-card">
+                <i class="fas fa-clock"></i>
+                <h4>Last Activity</h4>
+                <p id="last-activity">Just now</p>
+            </div>
+        </section>
+
+        <!-- Quick Actions Grid -->
+        <section class="quick-actions">
+            <h3>Quick Actions</h3>
+            <div class="action-grid">
+                <div class="action-card" id="upload-pdf">
+                    <div class="card-icon">
+                        <i class="fas fa-file-upload"></i>
+                    </div>
+                    <h4>Upload PDF</h4>
+                    <p>Upload and analyze your study materials</p>
+                    <div class="pdf-upload-section">
+                        <input type="file" id="pdfInput" accept="application/pdf" style="display: none;" />
+                        <div class="upload-buttons">
+                            <button class="btn btn-primary" onclick="document.getElementById('pdfInput').click()">
+                                <i class="fas fa-file-upload"></i> Choose PDF
+                            </button>
+                            <button class="btn btn-primary" onclick="extractPdfText()" id="summarizeBtn" disabled>
+                                <i class="fas fa-magic"></i> Summarize PDF
+                            </button>
+                        </div>
+                        <div id="fileInfo" style="margin-top: 10px; display: none;">
+                            <p><i class="fas fa-file-pdf"></i> <span id="fileName"></span></p>
+                        </div>
+                        <div class="summary-container">
+                            <h3>PDF Summary</h3>
+                            <div id="summaryResult"></div>
+                        </div>
+                        <div class="quiz-container">
+                            <h3>Generated Quiz</h3>
+                            <div id="quizResult"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="action-card" id="view-summaries">
+                    <div class="card-icon">
+                        <i class="fas fa-book-reader"></i>
+                    </div>
+                    <h4>View Summaries</h4>
+                    <p>Access your summarized content</p>
+                    <button class="btn btn-primary">View All</button>
+                </div>
+
+                <div class="action-card" id="take-quiz">
+                    <div class="card-icon">
+                        <i class="fas fa-question-circle"></i>
+                    </div>
+                    <h4>Take Quiz</h4>
+                    <p>Test your knowledge</p>
+                    <button class="btn btn-primary">Start Quiz</button>
+                </div>
+
+                <div class="action-card" id="ai-assistant">
+                    <div class="card-icon">
+                        <i class="fas fa-robot"></i>
+                    </div>
+                    <h4>AI Assistant</h4>
+                    <p>Get help with your questions</p>
+                    <button class="btn btn-primary">Ask Now</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Uploaded PDFs Section -->
+        <section class="uploaded-pdfs">
+            <h3>Your Uploaded PDFs</h3>
+            <div id="pdfsList" class="pdfs-grid">
+                <!-- PDFs will be displayed here -->
+            </div>
+        </section>
+
+        <!-- Recent Activity -->
+        <section class="recent-activity">
+            <h3>Recent Activity</h3>
+            <div class="activity-list" id="activity-list">
+                <!-- Activity items will be added dynamically -->
+            </div>
+        </section>
+
+        <!-- Notes Section -->
+        <section class="note-section">
+            <h2>Add a New Note</h2>
+            <form id="noteForm">
+                <textarea id="noteContent" placeholder="Write your note here..." rows="6" required></textarea>
+                <button type="submit" class="btn btn-primary">Save Note</button>
+            </form>
+            <div class="notes-list" id="notesList">
+                <!-- Notes will be added dynamically -->
+            </div>
+        </section>
+    </main>
+
+    <script type="module">
+        import { auth, db } from '../scripts/auth.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.5.0/firebase-auth.js";
+        import { doc, getDoc, collection, query, where, getDocs, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.5.0/firebase-firestore.js";
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const welcomeMessage = document.getElementById('welcome-message');
+            const userName = document.getElementById('user-name');
+            const profileName = document.getElementById('profile-name');
+            const dateTime = document.getElementById('date-time');
+            const profileButton = document.getElementById('profile-button');
+            const profileDropdown = document.getElementById('profile-dropdown');
+            const logoutButton = document.getElementById('logout-button');
+            const logoutDropdown = document.getElementById('logout-dropdown');
+            const activityList = document.getElementById('activity-list');
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.querySelector('.sidebar');
+            const mainContent = document.querySelector('.main-content');
+
+            // Sidebar toggle functionality
+            let isSidebarOpen = true;
+            
+            function toggleSidebar() {
+                isSidebarOpen = !isSidebarOpen;
+                
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.toggle('show');
+                } else {
+                    sidebar.classList.toggle('collapsed');
+                    mainContent.classList.toggle('expanded');
+                }
+                
+                const icon = sidebarToggle.querySelector('i');
+                icon.className = isSidebarOpen ? 'fas fa-times' : 'fas fa-bars';
+                
+                localStorage.setItem('sidebarState', isSidebarOpen ? 'open' : 'closed');
+            }
+
+            // Initialize sidebar state
+            const savedState = localStorage.getItem('sidebarState');
+            if (savedState === 'closed' && window.innerWidth > 768) {
+                toggleSidebar();
+            }
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.remove('collapsed');
+                    mainContent.classList.remove('expanded');
+                } else {
+                    sidebar.classList.remove('show');
+                }
+                
+                // Update icon based on sidebar state
+                const icon = sidebarToggle.querySelector('i');
+                if (window.innerWidth <= 768) {
+                    icon.className = sidebar.classList.contains('show') ? 'fas fa-times' : 'fas fa-bars';
+                } else {
+                    icon.className = isSidebarOpen ? 'fas fa-times' : 'fas fa-bars';
+                }
+            });
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+
+            // Update date and time
+            function updateDateTime() {
+                const now = new Date();
+                const options = { 
+                    weekday: 'long', 
+                    year: 'numeric', 
+                    month: 'long', 
+                    day: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                };
+                dateTime.textContent = now.toLocaleDateString('en-US', options);
+            }
+            updateDateTime();
+            setInterval(updateDateTime, 60000); // Update every minute
+
+            // Toggle profile dropdown
+            profileButton.addEventListener('click', () => {
+                profileDropdown.classList.toggle('show');
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!profileButton.contains(e.target)) {
+                    profileDropdown.classList.remove('show');
+                }
+            });
+
+            // Handle logout
+            async function handleLogout() {
+                try {
+                    loadingOverlay.classList.remove('hidden');
+                    await signOut(auth);
+                    window.location.href = '../index.html';
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    alert('Error signing out. Please try again.');
+                    loadingOverlay.classList.add('hidden');
+                }
+            }
+
+            logoutButton.addEventListener('click', handleLogout);
+            logoutDropdown.addEventListener('click', handleLogout);
+
+            // Load user data and activity
+            async function loadUserData(user) {
+                try {
+                    // Get user document
+                    const userRef = doc(db, 'users', user.uid);
+                    const userDoc = await getDoc(userRef);
+                    
+                    if (userDoc.exists()) {
+                        const userData = userDoc.data();
+                        
+                        // Update stats
+                        document.getElementById('total-pdfs').textContent = 
+                            `${userData.totalPdfs || 0} uploaded`;
+                        document.getElementById('quizzes-attempted').textContent = 
+                            `${userData.quizzesAttempted || 0} quizzes`;
+                        document.getElementById('average-score').textContent = 
+                            `${userData.averageScore || 0}%`;
+                        document.getElementById('last-activity').textContent = 
+                            userData.lastActivity || 'Just now';
+                    }
+
+                    // Load recent activity
+                    const activityRef = collection(db, 'activities');
+                    const q = query(activityRef, where('userId', '==', user.uid));
+                    const querySnapshot = await getDocs(q);
+
+                    activityList.innerHTML = '';
+                    querySnapshot.forEach((doc) => {
+                        const activity = doc.data();
+                        const activityItem = document.createElement('div');
+                        activityItem.className = 'activity-item';
+                        activityItem.innerHTML = `
+                            <div class="activity-icon">
+                                <i class="fas fa-${activity.icon}"></i>
+                            </div>
+                            <div class="activity-details">
+                                <h4>${activity.title}</h4>
+                                <p>${activity.description}</p>
+                                <span class="activity-time">${activity.timestamp}</span>
+                            </div>
+                        `;
+                        activityList.appendChild(activityItem);
+                    });
+                } catch (error) {
+                    console.error('Error loading user data:', error);
+                }
+            }
+
+            // Check authentication state
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    // Update user information
+                    const displayName = user.displayName || user.email.split('@')[0];
+                    userName.textContent = displayName;
+                    profileName.textContent = displayName;
+                    
+                    // Update avatar if available
+                    if (user.photoURL) {
+                        document.getElementById('user-avatar').src = user.photoURL;
+                    }
+                    
+                    // Load user data and activity
+                    loadUserData(user);
+                    
+                    loadingOverlay.classList.add('hidden');
+                } else {
+                    // Redirect to sign in page if not authenticated
+                    window.location.href = 'signin.html';
+                }
+            });
+
+            // Quick action buttons
+            document.getElementById('upload-pdf').querySelector('button').addEventListener('click', () => {
+                window.location.href = 'pdfs.html';
+            });
+
+            document.getElementById('view-summaries').querySelector('button').addEventListener('click', () => {
+                window.location.href = 'summaries.html';
+            });
+
+            document.getElementById('take-quiz').querySelector('button').addEventListener('click', () => {
+                window.location.href = 'quizzes.html';
+            });
+
+            document.getElementById('ai-assistant').querySelector('button').addEventListener('click', () => {
+                window.location.href = 'chat.html';
+            });
+
+            // Add this to your existing script section
+            document.getElementById('pdfInput').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                const fileInfo = document.getElementById('fileInfo');
+                const fileName = document.getElementById('fileName');
+                const summarizeBtn = document.getElementById('summarizeBtn');
+                
+                if (file) {
+                    fileName.textContent = file.name;
+                    fileInfo.style.display = 'block';
+                    summarizeBtn.disabled = false;
+                } else {
+                    fileInfo.style.display = 'none';
+                    summarizeBtn.disabled = true;
+                }
+            });
+        });
+    </script>
+</body>
+</html>

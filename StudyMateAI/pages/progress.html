@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>StudyMate AI - My Progress</title>
+    <link rel="stylesheet" href="../styles/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script type="module" src="../scripts/auth.js"></script>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p>Loading StudyMate AI...</p>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>StudyMate AI</h1>
+        </div>
+        <ul class="sidebar-menu">
+            <li>
+                <a href="dashboard.html">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="pdfs.html">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>My PDFs</span>
+                </a>
+            </li>
+            <li>
+                <a href="summaries.html">
+                    <i class="fas fa-brain"></i>
+                    <span>Summarized Content</span>
+                </a>
+            </li>
+            <li>
+                <a href="quizzes.html">
+                    <i class="fas fa-tasks"></i>
+                    <span>Generated Quizzes</span>
+                </a>
+            </li>
+            <li>
+                <a href="chat.html">
+                    <i class="fas fa-robot"></i>
+                    <span>Ask AI Assistant</span>
+                </a>
+            </li>
+            <li class="active">
+                <a href="progress.html">
+                    <i class="fas fa-chart-line"></i>
+                    <span>My Progress</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <button id="logout-button" class="btn btn-logout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span class="logout-text">Logout</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <button id="sidebar-toggle" class="sidebar-toggle-btn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="welcome-section">
+                    <h2>My Progress</h2>
+                    <p>Track your learning journey</p>
+                </div>
+            </div>
+            <div class="user-profile">
+                <div class="profile-dropdown">
+                    <button class="profile-button" id="profile-button">
+                        <img src="../assets/default-avatar.png" alt="Profile" class="avatar" id="user-avatar">
+                        <span class="profile-name" id="profile-name">User</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="dropdown-menu" id="profile-dropdown">
+                        <a href="profile.html">
+                            <i class="fas fa-user"></i>
+                            Profile
+                        </a>
+                        <button id="logout-dropdown">
+                            <i class="fas fa-sign-out-alt"></i>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Progress Overview -->
+        <section class="progress-overview">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-book"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Total PDFs</h3>
+                        <p class="stat-value">12</p>
+                        <span class="stat-change positive">+2 this week</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-brain"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Summaries</h3>
+                        <p class="stat-value">8</p>
+                        <span class="stat-change positive">+1 this week</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-tasks"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Quizzes Taken</h3>
+                        <p class="stat-value">15</p>
+                        <span class="stat-change positive">+3 this week</span>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="stat-info">
+                        <h3>Average Score</h3>
+                        <p class="stat-value">85%</p>
+                        <span class="stat-change positive">+5% this week</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Study Activity -->
+        <section class="study-activity">
+            <div class="section-header">
+                <h3>Study Activity</h3>
+                <div class="time-filter">
+                    <button class="btn btn-outline btn-sm active">Week</button>
+                    <button class="btn btn-outline btn-sm">Month</button>
+                    <button class="btn btn-outline btn-sm">Year</button>
+                </div>
+            </div>
+            <div class="activity-chart">
+                <!-- Chart will be added dynamically -->
+                <canvas id="activity-chart"></canvas>
+            </div>
+        </section>
+
+        <!-- Recent Achievements -->
+        <section class="achievements">
+            <div class="section-header">
+                <h3>Recent Achievements</h3>
+            </div>
+            <div class="achievements-grid">
+                <div class="achievement-card">
+                    <div class="achievement-icon">
+                        <i class="fas fa-trophy"></i>
+                    </div>
+                    <div class="achievement-info">
+                        <h4>Quick Learner</h4>
+                        <p>Completed 5 quizzes in one day</p>
+                        <span class="achievement-date">2 days ago</span>
+                    </div>
+                </div>
+                <div class="achievement-card">
+                    <div class="achievement-icon">
+                        <i class="fas fa-star"></i>
+                    </div>
+                    <div class="achievement-info">
+                        <h4>Perfect Score</h4>
+                        <p>Got 100% on a quiz</p>
+                        <span class="achievement-date">3 days ago</span>
+                    </div>
+                </div>
+                <div class="achievement-card">
+                    <div class="achievement-icon">
+                        <i class="fas fa-book-reader"></i>
+                    </div>
+                    <div class="achievement-info">
+                        <h4>Bookworm</h4>
+                        <p>Read 10 PDFs</p>
+                        <span class="achievement-date">1 week ago</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script type="module">
+        import { auth, db } from '../scripts/auth.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.5.0/firebase-auth.js";
+        import { collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.5.0/firebase-firestore.js";
+        import Chart from 'https://cdn.jsdelivr.net/npm/chart.js@3.7.0/dist/chart.min.js';
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const profileButton = document.getElementById('profile-button');
+            const profileDropdown = document.getElementById('profile-dropdown');
+            const logoutButton = document.getElementById('logout-button');
+            const logoutDropdown = document.getElementById('logout-dropdown');
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.querySelector('.sidebar');
+            const mainContent = document.querySelector('.main-content');
+
+            // Sidebar toggle functionality
+            let isSidebarOpen = true;
+            
+            function toggleSidebar() {
+                isSidebarOpen = !isSidebarOpen;
+                
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.toggle('show');
+                } else {
+                    sidebar.classList.toggle('collapsed');
+                    mainContent.classList.toggle('expanded');
+                }
+                
+                const icon = sidebarToggle.querySelector('i');
+                if (window.innerWidth <= 768) {
+                    icon.className = sidebar.classList.contains('show') ? 'fas fa-times' : 'fas fa-bars';
+                } else {
+                    icon.className = isSidebarOpen ? 'fas fa-bars' : 'fas fa-times';
+                }
+                
+                localStorage.setItem('sidebarState', isSidebarOpen ? 'open' : 'closed');
+            }
+
+            // Initialize sidebar state
+            const savedState = localStorage.getItem('sidebarState');
+            if (savedState === 'closed' && window.innerWidth > 768) {
+                toggleSidebar();
+            }
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.remove('collapsed');
+                    mainContent.classList.remove('expanded');
+                } else {
+                    sidebar.classList.remove('show');
+                }
+            });
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+
+            // Toggle profile dropdown
+            profileButton.addEventListener('click', () => {
+                profileDropdown.classList.toggle('show');
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!profileButton.contains(e.target)) {
+                    profileDropdown.classList.remove('show');
+                }
+            });
+
+            // Handle logout
+            async function handleLogout() {
+                try {
+                    loadingOverlay.classList.remove('hidden');
+                    await signOut(auth);
+                    window.location.href = '../index.html';
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    alert('Error signing out. Please try again.');
+                    loadingOverlay.classList.add('hidden');
+                }
+            }
+
+            logoutButton.addEventListener('click', handleLogout);
+            logoutDropdown.addEventListener('click', handleLogout);
+
+            // Initialize activity chart
+            const ctx = document.getElementById('activity-chart').getContext('2d');
+            const activityChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Study Time (hours)',
+                        data: [2, 3, 1.5, 4, 2.5, 3, 2],
+                        borderColor: '#4a90e2',
+                        backgroundColor: 'rgba(74, 144, 226, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                display: true,
+                                color: 'rgba(0, 0, 0, 0.1)'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Check authentication state
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    // Update user information
+                    const displayName = user.displayName || user.email.split('@')[0];
+                    document.getElementById('profile-name').textContent = displayName;
+                    
+                    // Update avatar if available
+                    if (user.photoURL) {
+                        document.getElementById('user-avatar').src = user.photoURL;
+                    }
+                    
+                    loadingOverlay.classList.add('hidden');
+                } else {
+                    // Redirect to sign in page if not authenticated
+                    window.location.href = 'signin.html';
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

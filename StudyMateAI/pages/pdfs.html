@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>StudyMate AI - My PDFs</title>
+    <link rel="stylesheet" href="../styles/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script type="module" src="../scripts/auth.js"></script>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p>Loading StudyMate AI...</p>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>StudyMate AI</h1>
+        </div>
+        <ul class="sidebar-menu">
+            <li>
+                <a href="dashboard.html">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li class="active">
+                <a href="pdfs.html">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>My PDFs</span>
+                </a>
+            </li>
+            <li>
+                <a href="summaries.html">
+                    <i class="fas fa-brain"></i>
+                    <span>Summarized Content</span>
+                </a>
+            </li>
+            <li>
+                <a href="quizzes.html">
+                    <i class="fas fa-tasks"></i>
+                    <span>Generated Quizzes</span>
+                </a>
+            </li>
+            <li>
+                <a href="chat.html">
+                    <i class="fas fa-robot"></i>
+                    <span>Ask AI Assistant</span>
+                </a>
+            </li>
+            <li>
+                <a href="progress.html">
+                    <i class="fas fa-chart-line"></i>
+                    <span>My Progress</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <button id="logout-button" class="btn btn-logout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span class="logout-text">Logout</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <button id="sidebar-toggle" class="sidebar-toggle-btn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="welcome-section">
+                    <h2>My PDFs</h2>
+                    <p>Upload and manage your study materials</p>
+                </div>
+            </div>
+            <div class="user-profile">
+                <div class="profile-dropdown">
+                    <button class="profile-button" id="profile-button">
+                        <img src="../assets/default-avatar.png" alt="Profile" class="avatar" id="user-avatar">
+                        <span class="profile-name" id="profile-name">User</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="dropdown-menu" id="profile-dropdown">
+                        <a href="profile.html">
+                            <i class="fas fa-user"></i>
+                            Profile
+                        </a>
+                        <button id="logout-dropdown">
+                            <i class="fas fa-sign-out-alt"></i>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Upload Section -->
+        <section class="upload-section">
+            <div class="upload-card">
+                <div class="upload-icon">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                </div>
+                <h3>Upload PDF</h3>
+                <p>Drag and drop your PDF files here or click to browse</p>
+                <input type="file" id="pdf-upload" accept=".pdf" multiple hidden>
+                <button class="btn btn-primary" onclick="document.getElementById('pdf-upload').click()">
+                    Choose Files
+                </button>
+            </div>
+        </section>
+
+        <!-- PDF List -->
+        <section class="pdf-list">
+            <div class="section-header">
+                <h3>Your PDFs</h3>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search PDFs...">
+                </div>
+            </div>
+            <div class="pdf-grid" id="pdf-grid">
+                <!-- PDF cards will be added dynamically -->
+            </div>
+        </section>
+    </main>
+
+    <script type="module">
+        import { auth, db } from '../scripts/auth.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.5.0/firebase-auth.js";
+        import { collection, query, where, getDocs, addDoc, deleteDoc, doc } from "https://www.gstatic.com/firebasejs/11.5.0/firebase-firestore.js";
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const profileButton = document.getElementById('profile-button');
+            const profileDropdown = document.getElementById('profile-dropdown');
+            const logoutButton = document.getElementById('logout-button');
+            const logoutDropdown = document.getElementById('logout-dropdown');
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.querySelector('.sidebar');
+            const mainContent = document.querySelector('.main-content');
+            const pdfUpload = document.getElementById('pdf-upload');
+            const pdfGrid = document.getElementById('pdf-grid');
+
+            // Sidebar toggle functionality
+            let isSidebarOpen = true;
+            
+            function toggleSidebar() {
+                isSidebarOpen = !isSidebarOpen;
+                
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.toggle('show');
+                } else {
+                    sidebar.classList.toggle('collapsed');
+                    mainContent.classList.toggle('expanded');
+                }
+                
+                const icon = sidebarToggle.querySelector('i');
+                icon.className = isSidebarOpen ? 'fas fa-times' : 'fas fa-bars';
+                
+                localStorage.setItem('sidebarState', isSidebarOpen ? 'open' : 'closed');
+            }
+
+            // Initialize sidebar state
+            const savedState = localStorage.getItem('sidebarState');
+            if (savedState === 'closed' && window.innerWidth > 768) {
+                toggleSidebar();
+            }
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.remove('collapsed');
+                    mainContent.classList.remove('expanded');
+                } else {
+                    sidebar.classList.remove('show');
+                }
+                
+                // Update icon based on sidebar state
+                const icon = sidebarToggle.querySelector('i');
+                if (window.innerWidth <= 768) {
+                    icon.className = sidebar.classList.contains('show') ? 'fas fa-times' : 'fas fa-bars';
+                } else {
+                    icon.className = isSidebarOpen ? 'fas fa-times' : 'fas fa-bars';
+                }
+            });
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+
+            // Toggle profile dropdown
+            profileButton.addEventListener('click', () => {
+                profileDropdown.classList.toggle('show');
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!profileButton.contains(e.target)) {
+                    profileDropdown.classList.remove('show');
+                }
+            });
+
+            // Handle logout
+            async function handleLogout() {
+                try {
+                    loadingOverlay.classList.remove('hidden');
+                    await signOut(auth);
+                    window.location.href = '../index.html';
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    alert('Error signing out. Please try again.');
+                    loadingOverlay.classList.add('hidden');
+                }
+            }
+
+            logoutButton.addEventListener('click', handleLogout);
+            logoutDropdown.addEventListener('click', handleLogout);
+
+            // Handle PDF upload
+            pdfUpload.addEventListener('change', async (e) => {
+                const files = e.target.files;
+                if (files.length > 0) {
+                    try {
+                        loadingOverlay.classList.remove('hidden');
+                        // Here you would implement the actual file upload logic
+                        // For now, we'll just simulate it
+                        await new Promise(resolve => setTimeout(resolve, 1000));
+                        alert('PDF uploaded successfully!');
+                        loadPDFs(); // Reload the PDF list
+                    } catch (error) {
+                        console.error('Upload error:', error);
+                        alert('Error uploading PDF. Please try again.');
+                    } finally {
+                        loadingOverlay.classList.add('hidden');
+                    }
+                }
+            });
+
+            // Load PDFs
+            async function loadPDFs() {
+                try {
+                    const pdfsRef = collection(db, 'pdfs');
+                    const q = query(pdfsRef, where('userId', '==', auth.currentUser.uid));
+                    const querySnapshot = await getDocs(q);
+
+                    pdfGrid.innerHTML = '';
+                    querySnapshot.forEach((doc) => {
+                        const pdf = doc.data();
+                        const pdfCard = document.createElement('div');
+                        pdfCard.className = 'pdf-card';
+                        pdfCard.innerHTML = `
+                            <div class="pdf-icon">
+                                <i class="fas fa-file-pdf"></i>
+                            </div>
+                            <div class="pdf-info">
+                                <h4>${pdf.title}</h4>
+                                <p>${pdf.description || 'No description'}</p>
+                                <span class="upload-date">${pdf.uploadDate}</span>
+                            </div>
+                            <div class="pdf-actions">
+                                <button class="btn-icon" title="View">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="btn-icon" title="Summarize">
+                                    <i class="fas fa-brain"></i>
+                                </button>
+                                <button class="btn-icon" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        `;
+                        pdfGrid.appendChild(pdfCard);
+                    });
+                } catch (error) {
+                    console.error('Error loading PDFs:', error);
+                }
+            }
+
+            // Check authentication state
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    // Update user information
+                    const displayName = user.displayName || user.email.split('@')[0];
+                    document.getElementById('profile-name').textContent = displayName;
+                    
+                    // Update avatar if available
+                    if (user.photoURL) {
+                        document.getElementById('user-avatar').src = user.photoURL;
+                    }
+                    
+                    // Load PDFs
+                    loadPDFs();
+                    
+                    loadingOverlay.classList.add('hidden');
+                } else {
+                    // Redirect to sign in page if not authenticated
+                    window.location.href = 'signin.html';
+                }
+            });
+        });
+    </script>
+</body>
+</html> 

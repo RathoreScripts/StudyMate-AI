@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>StudyMate AI - Sign Up</title>
+    <link rel="stylesheet" href="../styles/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script type="module" src="../scripts/auth.js"></script>
+    <script>
+        // Prevent flash of unstyled content
+        document.documentElement.style.visibility = 'hidden';
+        window.addEventListener('load', function() {
+            document.documentElement.style.visibility = 'visible';
+        });
+    </script>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p>Loading StudyMate AI...</p>
+    </div>
+
+    <nav class="navbar">
+        <div class="logo">
+            <h1>StudyMate AI</h1>
+        </div>
+        <div class="nav-links">
+            <a href="../index.html" class="btn btn-outline" id="home-link">Home</a>
+            <a href="signin.html" class="btn btn-primary" id="signin-link">Sign In</a>
+        </div>
+    </nav>
+
+    <main class="auth-container">
+        <div class="auth-card">
+            <h2>Create Account</h2>
+            <p class="subtitle">Join StudyMate AI and start your learning journey</p>
+            
+            <form id="signup-form">
+                <div class="form-group">
+                    <label for="name">Full Name</label>
+                    <input type="text" id="name" name="name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" name="email" required>
+                </div>
+                
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" required>
+                    <div class="password-strength">
+                        <div class="strength-bar"></div>
+                        <span class="strength-text">Password strength</span>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm-password">Confirm Password</label>
+                    <input type="password" id="confirm-password" name="confirm-password" required>
+                </div>
+
+                <div class="form-options">
+                    <label class="checkbox-container">
+                        <input type="checkbox" id="terms" required>
+                        <span class="checkmark"></span>
+                        I agree to the <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>
+                    </label>
+                </div>
+
+                <button type="submit" class="btn btn-primary" id="signup-button">Create Account</button>
+                <div id="error-message" class="error-message"></div>
+            </form>
+
+            <div class="social-login">
+                <p>Or sign up with</p>
+                <div class="social-buttons">
+                    <button type="button" class="btn btn-social google" id="google-signup">
+                        <i class="fab fa-google"></i>
+                        Google
+                    </button>
+                    <button type="button" class="btn btn-social github" id="github-signup">
+                        <i class="fab fa-github"></i>
+                        GitHub
+                    </button>
+                </div>
+            </div>
+
+            <p class="auth-footer">
+                Already have an account? <a href="signin.html" id="signin-footer-link">Sign In</a>
+            </p>
+        </div>
+    </main>
+
+    <script type="module">
+        import { auth, db } from '../scripts/auth.js';
+        import { 
+            createUserWithEmailAndPassword,
+            signInWithPopup,
+            GoogleAuthProvider,
+            GithubAuthProvider,
+            updateProfile
+        } from "https://www.gstatic.com/firebasejs/11.5.0/firebase-auth.js";
+        import { doc, setDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/11.5.0/firebase-firestore.js";
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const homeLink = document.getElementById('home-link');
+            const signinLink = document.getElementById('signin-link');
+            const signinFooterLink = document.getElementById('signin-footer-link');
+            const signupForm = document.getElementById('signup-form');
+            const signupButton = document.getElementById('signup-button');
+            const passwordInput = document.getElementById('password');
+            const strengthBar = document.querySelector('.strength-bar');
+            const strengthText = document.querySelector('.strength-text');
+            const errorMessage = document.getElementById('error-message');
+            const googleSignupButton = document.getElementById('google-signup');
+            const githubSignupButton = document.getElementById('github-signup');
+
+            // Hide loading overlay after page load
+            setTimeout(() => {
+                loadingOverlay.classList.add('hidden');
+            }, 500);
+
+            // Handle navigation with loading state
+            function handleNavigation(e, link) {
+                e.preventDefault();
+                loadingOverlay.classList.remove('hidden');
+                setTimeout(() => {
+                    window.location.href = link.href;
+                }, 300);
+            }
+
+            homeLink.addEventListener('click', (e) => handleNavigation(e, homeLink));
+            signinLink.addEventListener('click', (e) => handleNavigation(e, signinLink));
+            signinFooterLink.addEventListener('click', (e) => handleNavigation(e, signinFooterLink));
+
+            // Password strength indicator
+            passwordInput.addEventListener('input', function() {
+                const password = this.value;
+                let strength = 0;
+                
+                if (password.length >= 8) strength++;
+                if (password.match(/[a-z]/)) strength++;
+                if (password.match(/[A-Z]/)) strength++;
+                if (password.match(/[0-9]/)) strength++;
+                if (password.match(/[^a-zA-Z0-9]/)) strength++;
+
+                strengthBar.style.width = (strength * 20) + '%';
+                
+                const strengthClasses = ['weak', 'fair', 'good', 'strong', 'very-strong'];
+                const strengthLabels = ['Weak', 'Fair', 'Good', 'Strong', 'Very Strong'];
+                
+                strengthBar.className = 'strength-bar ' + strengthClasses[strength - 1];
+                strengthText.textContent = strengthLabels[strength - 1];
+            });
+
+            // Create user document in Firestore
+            async function createUserDocument(user, name) {
+                try {
+                    const userRef = doc(db, 'users', user.uid);
+                    await setDoc(userRef, {
+                        name: name,
+                        email: user.email,
+                        studyTime: 0,
+                        completedTasks: 0,
+                        streak: 0,
+                        achievements: [],
+                        createdAt: serverTimestamp()
+                    });
+                } catch (error) {
+                    console.error('Error creating user document:', error);
+                    throw error;
+                }
+            }
+
+            // Handle form submission
+            signupForm.addEventListener('submit', async function(e) {
+                e.preventDefault();
+                const name = document.getElementById('name').value;
+                const email = document.getElementById('email').value;
+                const password = document.getElementById('password').value;
+                const confirmPassword = document.getElementById('confirm-password').value;
+
+                if (password !== confirmPassword) {
+                    errorMessage.textContent = 'Passwords do not match';
+                    return;
+                }
+
+                try {
+                    signupButton.disabled = true;
+                    loadingOverlay.classList.remove('hidden');
+                    errorMessage.textContent = '';
+
+                    // Create user with email and password
+                    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+                    const user = userCredential.user;
+
+                    // Update user profile with name
+                    await updateProfile(user, {
+                        displayName: name
+                    });
+
+                    // Create user document in Firestore
+                    await createUserDocument(user, name);
+
+                    // Redirect to dashboard
+                    window.location.href = 'dashboard.html';
+                } catch (error) {
+                    console.error('Signup error:', error);
+                    let errorMsg = '';
+                    
+                    switch (error.code) {
+                        case 'auth/email-already-in-use':
+                            errorMsg = 'This email is already registered. Please use a different email or sign in.';
+                            break;
+                        case 'auth/invalid-email':
+                            errorMsg = 'Please enter a valid email address.';
+                            break;
+                        case 'auth/operation-not-allowed':
+                            errorMsg = 'Email/password accounts are not enabled. Please contact support.';
+                            break;
+                        case 'auth/weak-password':
+                            errorMsg = 'Password is too weak. Please use a stronger password.';
+                            break;
+                        default:
+                            errorMsg = 'An error occurred during sign up. Please try again.';
+                    }
+                    
+                    errorMessage.textContent = errorMsg;
+                    signupButton.disabled = false;
+                    loadingOverlay.classList.add('hidden');
+                }
+            });
+
+            // Handle Google Sign Up
+            googleSignupButton.addEventListener('click', async () => {
+                try {
+                    loadingOverlay.classList.remove('hidden');
+                    const provider = new GoogleAuthProvider();
+                    const result = await signInWithPopup(auth, provider);
+                    const user = result.user;
+
+                    // Create user document in Firestore
+                    await createUserDocument(user, user.displayName);
+
+                    window.location.href = 'dashboard.html';
+                } catch (error) {
+                    console.error('Google signup error:', error);
+                    let errorMsg = '';
+                    
+                    switch (error.code) {
+                        case 'auth/account-exists-with-different-credential':
+                            errorMsg = 'An account already exists with this email using a different sign-in method.';
+                            break;
+                        case 'auth/popup-blocked':
+                            errorMsg = 'Please allow popups for this website to sign in with Google.';
+                            break;
+                        case 'auth/popup-closed-by-user':
+                            errorMsg = 'Sign in was cancelled. Please try again.';
+                            break;
+                        case 'auth/cancelled-popup-request':
+                            errorMsg = 'Sign in was cancelled. Please try again.';
+                            break;
+                        default:
+                            errorMsg = 'An error occurred during Google sign up. Please try again.';
+                    }
+                    
+                    errorMessage.textContent = errorMsg;
+                    loadingOverlay.classList.add('hidden');
+                }
+            });
+
+            // Handle GitHub Sign Up
+            githubSignupButton.addEventListener('click', async () => {
+                try {
+                    loadingOverlay.classList.remove('hidden');
+                    const provider = new GithubAuthProvider();
+                    const result = await signInWithPopup(auth, provider);
+                    const user = result.user;
+
+                    // Create user document in Firestore
+                    await createUserDocument(user, user.displayName || user.email.split('@')[0]);
+
+                    window.location.href = 'dashboard.html';
+                } catch (error) {
+                    console.error('GitHub signup error:', error);
+                    let errorMsg = '';
+                    
+                    switch (error.code) {
+                        case 'auth/account-exists-with-different-credential':
+                            errorMsg = 'An account already exists with this email using a different sign-in method.';
+                            break;
+                        case 'auth/popup-blocked':
+                            errorMsg = 'Please allow popups for this website to sign in with GitHub.';
+                            break;
+                        case 'auth/popup-closed-by-user':
+                            errorMsg = 'Sign in was cancelled. Please try again.';
+                            break;
+                        case 'auth/cancelled-popup-request':
+                            errorMsg = 'Sign in was cancelled. Please try again.';
+                            break;
+                        default:
+                            errorMsg = 'An error occurred during GitHub sign up. Please try again.';
+                    }
+                    
+                    errorMessage.textContent = errorMsg;
+                    loadingOverlay.classList.add('hidden');
+                }
+            });
+        });
+    </script>
+</body>
+</html>

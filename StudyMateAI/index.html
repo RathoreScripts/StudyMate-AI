@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>StudyMate AI - Home</title>
+    <link rel="stylesheet" href="styles/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script>
+        // Prevent flash of unstyled content
+        document.documentElement.style.visibility = 'hidden';
+        window.addEventListener('load', function() {
+            document.documentElement.style.visibility = 'visible';
+        });
+    </script>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p>Loading StudyMate AI...</p>
+    </div>
+
+    <nav class="navbar">
+        <div class="logo">
+            <h1>StudyMate AI</h1>
+        </div>
+        <div class="nav-links">
+            <a href="pages/signin.html" class="btn btn-outline" id="signin-link">Sign In</a>
+            <a href="pages/signup.html" class="btn btn-primary" id="signup-link">Sign Up</a>
+        </div>
+    </nav>
+
+    <main class="hero-section">
+        <div class="hero-content">
+            <h1>Welcome to StudyMate AI</h1>
+            <p class="subtitle">Your intelligent companion for consistent and effective studying</p>
+            <div class="features">
+                <div class="feature">
+                    <i class="fas fa-brain"></i>
+                    <h3>Smart Learning</h3>
+                    <p>AI-powered study assistance</p>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-chart-line"></i>
+                    <h3>Progress Tracking</h3>
+                    <p>Monitor your study consistency</p>
+                </div>
+                <div class="feature">
+                    <i class="fas fa-users"></i>
+                    <h3>Community</h3>
+                    <p>Connect with fellow learners</p>
+                </div>
+            </div>
+            <div class="cta-buttons">
+                <a href="pages/signup.html" class="btn btn-primary" id="get-started-link">Get Started</a>
+                <a href="#features" class="btn btn-outline">Learn More</a>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <p>&copy; 2024 StudyMate AI. All rights reserved.</p>
+    </footer>
+
+    <script>
+        // Handle page transitions
+        document.addEventListener('DOMContentLoaded', function() {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const signinLink = document.getElementById('signin-link');
+            const signupLink = document.getElementById('signup-link');
+            const getStartedLink = document.getElementById('get-started-link');
+
+            // Hide loading overlay after page load
+            setTimeout(() => {
+                loadingOverlay.classList.add('hidden');
+            }, 500);
+
+            // Handle navigation with loading state
+            function handleNavigation(e, link) {
+                e.preventDefault();
+                loadingOverlay.classList.remove('hidden');
+                setTimeout(() => {
+                    window.location.href = link.href;
+                }, 300);
+            }
+
+            signinLink.addEventListener('click', (e) => handleNavigation(e, signinLink));
+            signupLink.addEventListener('click', (e) => handleNavigation(e, signupLink));
+            getStartedLink.addEventListener('click', (e) => handleNavigation(e, getStartedLink));
+        });
+    </script>
+</body>
+</html>

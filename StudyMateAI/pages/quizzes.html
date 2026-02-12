@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>StudyMate AI - Generated Quizzes</title>
+    <link rel="stylesheet" href="../styles/style.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <script type="module" src="../scripts/auth.js"></script>
+</head>
+<body>
+    <!-- Loading Overlay -->
+    <div class="loading" id="loading-overlay">
+        <div class="loading-spinner"></div>
+        <p>Loading StudyMate AI...</p>
+    </div>
+
+    <!-- Sidebar Navigation -->
+    <nav class="sidebar">
+        <div class="sidebar-header">
+            <h1>StudyMate AI</h1>
+        </div>
+        <ul class="sidebar-menu">
+            <li>
+                <a href="dashboard.html">
+                    <i class="fas fa-home"></i>
+                    <span>Dashboard</span>
+                </a>
+            </li>
+            <li>
+                <a href="pdfs.html">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>My PDFs</span>
+                </a>
+            </li>
+            <li>
+                <a href="summaries.html">
+                    <i class="fas fa-brain"></i>
+                    <span>Summarized Content</span>
+                </a>
+            </li>
+            <li class="active">
+                <a href="quizzes.html">
+                    <i class="fas fa-tasks"></i>
+                    <span>Generated Quizzes</span>
+                </a>
+            </li>
+            <li>
+                <a href="chat.html">
+                    <i class="fas fa-robot"></i>
+                    <span>Ask AI Assistant</span>
+                </a>
+            </li>
+            <li>
+                <a href="progress.html">
+                    <i class="fas fa-chart-line"></i>
+                    <span>My Progress</span>
+                </a>
+            </li>
+        </ul>
+        <div class="sidebar-footer">
+            <button id="logout-button" class="btn btn-logout">
+                <i class="fas fa-sign-out-alt"></i>
+                <span class="logout-text">Logout</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Top Bar -->
+        <header class="top-bar">
+            <div class="top-bar-left">
+                <button id="sidebar-toggle" class="sidebar-toggle-btn">
+                    <i class="fas fa-bars"></i>
+                </button>
+                <div class="welcome-section">
+                    <h2>Generated Quizzes</h2>
+                    <p>Test your knowledge with AI-generated quizzes</p>
+                </div>
+            </div>
+            <div class="user-profile">
+                <div class="profile-dropdown">
+                    <button class="profile-button" id="profile-button">
+                        <img src="../assets/default-avatar.png" alt="Profile" class="avatar" id="user-avatar">
+                        <span class="profile-name" id="profile-name">User</span>
+                        <i class="fas fa-chevron-down"></i>
+                    </button>
+                    <div class="dropdown-menu" id="profile-dropdown">
+                        <a href="profile.html">
+                            <i class="fas fa-user"></i>
+                            Profile
+                        </a>
+                        <button id="logout-dropdown">
+                            <i class="fas fa-sign-out-alt"></i>
+                            Logout
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Quiz List -->
+        <section class="quiz-list">
+            <div class="section-header">
+                <h3>Your Quizzes</h3>
+                <div class="search-box">
+                    <i class="fas fa-search"></i>
+                    <input type="text" placeholder="Search quizzes...">
+                </div>
+            </div>
+            <div class="quiz-grid" id="quiz-grid">
+                <!-- Quiz cards will be added dynamically -->
+            </div>
+        </section>
+    </main>
+
+    <script type="module">
+        import { auth, db } from '../scripts/auth.js';
+        import { signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.5.0/firebase-auth.js";
+        import { collection, query, where, getDocs } from "https://www.gstatic.com/firebasejs/11.5.0/firebase-firestore.js";
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const loadingOverlay = document.getElementById('loading-overlay');
+            const profileButton = document.getElementById('profile-button');
+            const profileDropdown = document.getElementById('profile-dropdown');
+            const logoutButton = document.getElementById('logout-button');
+            const logoutDropdown = document.getElementById('logout-dropdown');
+            const sidebarToggle = document.getElementById('sidebar-toggle');
+            const sidebar = document.querySelector('.sidebar');
+            const mainContent = document.querySelector('.main-content');
+            const quizGrid = document.getElementById('quiz-grid');
+
+            // Sidebar toggle functionality
+            let isSidebarOpen = true;
+            
+            function toggleSidebar() {
+                isSidebarOpen = !isSidebarOpen;
+                
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.toggle('show');
+                } else {
+                    sidebar.classList.toggle('collapsed');
+                    mainContent.classList.toggle('expanded');
+                }
+                
+                const icon = sidebarToggle.querySelector('i');
+                if (window.innerWidth <= 768) {
+                    icon.className = sidebar.classList.contains('show') ? 'fas fa-times' : 'fas fa-bars';
+                } else {
+                    icon.className = isSidebarOpen ? 'fas fa-bars' : 'fas fa-times';
+                }
+                
+                localStorage.setItem('sidebarState', isSidebarOpen ? 'open' : 'closed');
+            }
+
+            // Initialize sidebar state
+            const savedState = localStorage.getItem('sidebarState');
+            if (savedState === 'closed' && window.innerWidth > 768) {
+                toggleSidebar();
+            }
+
+            // Handle window resize
+            window.addEventListener('resize', () => {
+                if (window.innerWidth <= 768) {
+                    sidebar.classList.remove('collapsed');
+                    mainContent.classList.remove('expanded');
+                } else {
+                    sidebar.classList.remove('show');
+                }
+            });
+
+            sidebarToggle.addEventListener('click', toggleSidebar);
+
+            // Toggle profile dropdown
+            profileButton.addEventListener('click', () => {
+                profileDropdown.classList.toggle('show');
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!profileButton.contains(e.target)) {
+                    profileDropdown.classList.remove('show');
+                }
+            });
+
+            // Handle logout
+            async function handleLogout() {
+                try {
+                    loadingOverlay.classList.remove('hidden');
+                    await signOut(auth);
+                    window.location.href = '../index.html';
+                } catch (error) {
+                    console.error('Logout error:', error);
+                    alert('Error signing out. Please try again.');
+                    loadingOverlay.classList.add('hidden');
+                }
+            }
+
+            logoutButton.addEventListener('click', handleLogout);
+            logoutDropdown.addEventListener('click', handleLogout);
+
+            // Load quizzes
+            async function loadQuizzes() {
+                try {
+                    const quizzesRef = collection(db, 'quizzes');
+                    const q = query(quizzesRef, where('userId', '==', auth.currentUser.uid));
+                    const querySnapshot = await getDocs(q);
+
+                    quizGrid.innerHTML = '';
+                    querySnapshot.forEach((doc) => {
+                        const quiz = doc.data();
+                        const quizCard = document.createElement('div');
+                        quizCard.className = 'quiz-card';
+                        quizCard.innerHTML = `
+                            <div class="quiz-header">
+                                <div class="quiz-icon">
+                                    <i class="fas fa-question-circle"></i>
+                                </div>
+                                <div class="quiz-info">
+                                    <h4>${quiz.title}</h4>
+                                    <span class="quiz-date">${quiz.createdAt}</span>
+                                </div>
+                                <div class="quiz-actions">
+                                    <button class="btn-icon" title="Start Quiz">
+                                        <i class="fas fa-play"></i>
+                                    </button>
+                                    <button class="btn-icon" title="Edit">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn-icon" title="Delete">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="quiz-content">
+                                <div class="quiz-stats">
+                                    <div class="stat">
+                                        <i class="fas fa-list-ol"></i>
+                                        <span>${quiz.questionCount} Questions</span>
+                                    </div>
+                                    <div class="stat">
+                                        <i class="fas fa-clock"></i>
+                                        <span>${quiz.timeLimit} mins</span>
+                                    </div>
+                                    <div class="stat">
+                                        <i class="fas fa-star"></i>
+                                        <span>${quiz.difficulty}</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="quiz-footer">
+                                <span class="quiz-source">Source: ${quiz.source}</span>
+                                <div class="quiz-progress">
+                                    <div class="progress-bar">
+                                        <div class="progress" style="width: ${quiz.completionRate}%"></div>
+                                    </div>
+                                    <span>${quiz.completionRate}% Complete</span>
+                                </div>
+                            </div>
+                        `;
+                        quizGrid.appendChild(quizCard);
+                    });
+                } catch (error) {
+                    console.error('Error loading quizzes:', error);
+                }
+            }
+
+            // Check authentication state
+            onAuthStateChanged(auth, (user) => {
+                if (user) {
+                    // Update user information
+                    const displayName = user.displayName || user.email.split('@')[0];
+                    document.getElementById('profile-name').textContent = displayName;
+                    
+                    // Update avatar if available
+                    if (user.photoURL) {
+                        document.getElementById('user-avatar').src = user.photoURL;
+                    }
+                    
+                    // Load quizzes
+                    loadQuizzes();
+                    
+                    loadingOverlay.classList.add('hidden');
+                } else {
+                    // Redirect to sign in page if not authenticated
+                    window.location.href = 'signin.html';
+                }
+            });
+        });
+    </script>
+</body>
+</html>
